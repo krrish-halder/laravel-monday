@@ -2,13 +2,16 @@
 
 namespace KrrishHalder\LaravelMonday;
 
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use KrrishHalder\LaravelMonday\Exceptions\MondayException;
 use KrrishHalder\LaravelMonday\Resources\Boards;
+use KrrishHalder\LaravelMonday\Resources\Files;
 use KrrishHalder\LaravelMonday\Resources\Items;
 use KrrishHalder\LaravelMonday\Resources\Updates;
+use KrrishHalder\LaravelMonday\Resources\Webhooks;
 use Throwable;
 
 class MondayClient
@@ -20,6 +23,7 @@ class MondayClient
         protected int $timeout = 30,
         protected int $retryTimes = 3,
         protected int $maxRetryWait = 60,
+        protected int $uploadTimeout = 120,
     ) {}
 
     /**
@@ -34,6 +38,7 @@ class MondayClient
             timeout: (int) $config['timeout'],
             retryTimes: (int) ($config['retry']['times'] ?? 3),
             maxRetryWait: (int) ($config['retry']['max_wait'] ?? 60),
+            uploadTimeout: (int) ($config['upload_timeout'] ?? 120),
         );
     }
 
@@ -76,6 +81,16 @@ class MondayClient
         return new Updates($this);
     }
 
+    public function files(): Files
+    {
+        return new Files($this);
+    }
+
+    public function webhooks(): Webhooks
+    {
+        return new Webhooks($this);
+    }
+
     /**
      * Run a GraphQL query or mutation and return its data.
      *
@@ -86,8 +101,45 @@ class MondayClient
      */
     public function query(string $query, array $variables = []): array
     {
-        $response = $this->send($query, $variables);
+        return $this->data(
+            $this->request($this->timeout)
+                ->asJson()
+                ->post($this->url, $variables === []
+                    ? ['query' => $query]
+                    : ['query' => $query, 'variables' => $variables]),
+        );
+    }
 
+    /**
+     * Run a mutation that uploads a file, such as add_file_to_column, and
+     * return its data. The mutation gets the file as the $file variable.
+     *
+     * @param  array<string, mixed>  $variables  The other variables.
+     * @param  resource|string  $file  An open stream or the file's contents.
+     * @param  string  $name  The file name monday.com shows.
+     * @return array<string, mixed>
+     *
+     * @throws MondayException When monday.com returns errors or the request fails.
+     */
+    public function upload(string $query, array $variables, mixed $file, string $name): array
+    {
+        // monday.com's documented format: the map points the $file variable at the file part.
+        return $this->data(
+            $this->request($this->uploadTimeout)
+                ->attach('file', $file, $name)
+                ->post(rtrim($this->url, '/').'/file', [
+                    'query' => $query,
+                    'variables' => json_encode((object) $variables, JSON_THROW_ON_ERROR),
+                    'map' => json_encode(['file' => 'variables.file'], JSON_THROW_ON_ERROR),
+                ]),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function data(Response $response): array
+    {
         // monday.com answers most errors with HTTP 200 and an errors array.
         if ($response->failed() || ! is_array($response->json()) || filled($response->json('errors'))) {
             throw MondayException::fromResponse($response);
@@ -96,10 +148,7 @@ class MondayClient
         return $response->json('data') ?? [];
     }
 
-    /**
-     * @param  array<string, mixed>  $variables
-     */
-    protected function send(string $query, array $variables): Response
+    protected function request(int $timeout): PendingRequest
     {
         if (blank($this->token)) {
             throw MondayException::missingToken();
@@ -110,17 +159,13 @@ class MondayClient
             'API-Version' => $this->apiVersion,
         ])
             ->acceptJson()
-            ->asJson()
-            ->timeout($this->timeout)
+            ->timeout($timeout)
             ->retry(
                 $this->retryTimes + 1,
                 fn (int $attempt, Throwable $e) => $this->retryAfter($e) * 1000,
                 fn (Throwable $e) => $this->shouldRetry($e),
                 throw: false,
-            )
-            ->post($this->url, $variables === []
-                ? ['query' => $query]
-                : ['query' => $query, 'variables' => $variables]);
+            );
     }
 
     /**

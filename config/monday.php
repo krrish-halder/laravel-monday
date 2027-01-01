@@ -42,6 +42,9 @@ return [
 
     'timeout' => env('MONDAY_TIMEOUT', 30),
 
+    // File uploads get longer, because big files take a while to send.
+    'upload_timeout' => env('MONDAY_UPLOAD_TIMEOUT', 120),
+
     /*
     |--------------------------------------------------------------------------
     | Retries
@@ -56,6 +59,22 @@ return [
     'retry' => [
         'times' => env('MONDAY_RETRY_TIMES', 3),
         'max_wait' => env('MONDAY_RETRY_MAX_WAIT', 60),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Webhooks
+    |--------------------------------------------------------------------------
+    |
+    | Set your monday.com app's Signing Secret to accept only webhook requests
+    | signed with it. monday.com only signs webhooks that were created with
+    | the app's OAuth token, so leave it empty for webhooks you created with
+    | a personal API token.
+    |
+    */
+
+    'webhooks' => [
+        'signing_secret' => env('MONDAY_SIGNING_SECRET'),
     ],
 
 ];

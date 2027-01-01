@@ -12,6 +12,9 @@ use KrrishHalder\LaravelMonday\Testing\MondayFake;
  * @method static \KrrishHalder\LaravelMonday\Resources\Boards boards()
  * @method static \KrrishHalder\LaravelMonday\Resources\Items items()
  * @method static \KrrishHalder\LaravelMonday\Resources\Updates updates()
+ * @method static \KrrishHalder\LaravelMonday\Resources\Files files()
+ * @method static \KrrishHalder\LaravelMonday\Resources\Webhooks webhooks()
+ * @method static array<string, mixed> upload(string $query, array<string, mixed> $variables, mixed $file, string $name)
  * @method static \KrrishHalder\LaravelMonday\MondayClient withToken(string $token)
  * @method static \KrrishHalder\LaravelMonday\MondayClient withApiVersion(string $apiVersion)
  *

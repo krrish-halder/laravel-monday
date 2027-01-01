@@ -11,6 +11,9 @@ All notable changes to this package are listed here. It follows [Semantic Versio
 - `Column::labels()` returns a status or dropdown column's labels, keyed by label ID, without deactivated labels.
 - `Board::$type`: `board`, `sub_items_board`, `document` or `custom_object`.
 - `Monday::updates()` posts, replies to, edits, deletes and reads updates (an item's comments), and can mention people and teams.
+- `Monday::files()` uploads files to file columns, updates and replies from a path, an uploaded file or a stream, and reads an item's files. Updates include their `files`. Uploads have their own timeout, `MONDAY_UPLOAD_TIMEOUT` (120 seconds).
+- `Monday::webhooks()` creates, lists and deletes board webhooks, with a `WebhookEvent` enum of the events.
+- `Route::mondayWebhooks()` receives webhooks: it answers monday.com's URL check, rejects unsigned requests when `MONDAY_SIGNING_SECRET` is set, and dispatches a `WebhookReceived` event for each webhook.
 
 ## 0.1.0 - 2027-01-01
 
