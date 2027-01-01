@@ -103,6 +103,23 @@ class WritingItemsTest extends TestCase
         Monday::items()->create(1, 'Acme');
     }
 
+    public function test_create_subitem_under_an_item(): void
+    {
+        Http::fake(['api.monday.com/*' => Http::response(['data' => ['create_subitem' => [
+            ...self::item('Call the CEO'), 'board' => ['id' => '2'], 'parent_item' => ['id' => '10'],
+        ]]])]);
+
+        $subitem = Monday::items()->createSubitem(10, 'Call the CEO', ['status' => Columns::status('Working on it')], createLabelsIfMissing: true);
+
+        $this->assertSame(['Call the CEO', '10', '2'], [$subitem->name, $subitem->parentItemId, $subitem->boardId]);
+        Http::assertSent(fn (Request $request) => $request['variables'] === [
+            'parent' => '10',
+            'name' => 'Call the CEO',
+            'values' => '{"status":{"label":"Working on it"}}',
+            'createLabels' => true,
+        ] && str_contains($request['query'], 'create_subitem (parent_item_id: $parent'));
+    }
+
     public function test_writing_works_with_the_fake(): void
     {
         $fake = Monday::fake(['create_item' => ['create_item' => self::item('Acme')]]);

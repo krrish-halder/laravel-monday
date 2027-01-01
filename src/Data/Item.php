@@ -22,6 +22,8 @@ final readonly class Item
         public ?string $url = null,
         public ?CarbonImmutable $createdAt = null,
         public ?CarbonImmutable $updatedAt = null,
+        /** For subitems, the item they're under. */
+        public ?string $parentItemId = null,
     ) {}
 
     /**
@@ -41,6 +43,7 @@ final readonly class Item
             url: $data['url'] ?? null,
             createdAt: isset($data['created_at']) ? CarbonImmutable::parse($data['created_at']) : null,
             updatedAt: isset($data['updated_at']) ? CarbonImmutable::parse($data['updated_at']) : null,
+            parentItemId: isset($data['parent_item']['id']) ? (string) $data['parent_item']['id'] : null,
         );
     }
 

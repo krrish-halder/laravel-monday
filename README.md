@@ -106,6 +106,31 @@ $board->group('New leads')->id;
 $board->column('Stage')->labels(); // [0 => 'Working on it', 1 => 'Qualified', 2 => 'Won']
 ```
 
+### Groups and columns
+
+```php
+use KrrishHalder\LaravelMonday\Enums\ColumnType;
+
+// New groups go at the top of the board.
+$group = Monday::groups()->create($boardId, 'Negotiation', color: '#fdab3d');
+Monday::groups()->rename($boardId, $group->id, 'Negotiating');
+Monday::groups()->duplicate($boardId, $group->id, 'Negotiating copy');
+Monday::groups()->archive($boardId, $group->id); // with its items
+Monday::groups()->delete($boardId, $group->id);  // with its items
+
+$column = Monday::columns()->create($boardId, 'Priority', ColumnType::Status,
+    description: 'How urgent the deal is',
+    defaults: ['labels' => [1 => 'High', 2 => 'Low']],
+    id: 'priority',    // your own ID, instead of one monday.com makes up
+    after: 'status',   // the column to put it after
+);
+Monday::columns()->rename($boardId, 'priority', 'Urgency');
+Monday::columns()->changeDescription($boardId, 'priority', 'How soon we need to act');
+Monday::columns()->delete($boardId, 'priority');
+```
+
+A group color must be one of monday.com's group colors, such as `#00c875`, or monday.com uses its default color.
+
 ### Items
 
 ```php
@@ -125,6 +150,31 @@ foreach (Monday::items()->forBoard(1234567890) as $item) {
 ```
 
 `forBoard()` returns a lazy collection: it fetches 100 items at a time (up to 500 with `perPage:`), and only fetches the next page when your loop gets there. Like Laravel's `cursor()`, each loop over it fetches the items again, so call `->all()` if you need them more than once.
+
+### Searching items
+
+Find a board's items by their column values. Name columns by ID or title, and write values the way monday.com shows them:
+
+```php
+$items = Monday::items()->search($boardId)
+    ->where('Stage', 'Done')                        // a status or dropdown label
+    ->where('Amount', '>', 1000)                    // =, !=, >, >=, <, <=
+    ->where('Due', 'between', ['2027-01-01', now()])
+    ->where('Owner', $userId)                       // a person's user ID
+    ->where('Company', 'contains_text', 'acme')     // or any monday.com operator
+    ->whereIn('Tags', ['Hot', 'Enterprise'])
+    ->whereNotEmpty('Email')
+    ->orderBy('Amount', 'desc')
+    ->get();                                        // a lazy collection, like forBoard()
+
+$lead = Monday::items()->search($boardId)->where('Email', 'ceo@acme.test')->first(); // or null
+```
+
+Items must match every condition, or any of them after `->matchAny()`. The other operators are `not_any_of`, `contains_terms`, `not_contains_text`, `starts_with`, `ends_with`, `within_the_last` and `within_the_next`, plus `whereEmpty()` and `whereNotIn()`.
+
+monday.com needs some values in a special format, and quietly finds nothing when they're wrong. The search looks up the board's columns first and converts them for you: label names become label IDs, dates get the `EXACT` prefix, user IDs become `person-123`, and a number `between` becomes two conditions, because monday.com fails on it. A label or column that doesn't exist throws an `InvalidArgumentException` that lists the real ones.
+
+With `Monday::fake()`, answer both queries a search sends: the column lookup (it contains `columns {`) and the items (`items_page`).
 
 ### Creating and updating items
 
@@ -151,6 +201,13 @@ Monday::items()->rename($boardId, $item->id, 'Acme Corporation');
 Monday::items()->move($item->id, 'won_deals');
 Monday::items()->archive($item->id);
 Monday::items()->delete($item->id);
+
+// Subitems have their own board, with its own columns.
+$subitem = Monday::items()->createSubitem($item->id, 'Call the CEO', ['status' => Columns::status('Working on it')]);
+$subitem->parentItemId; // the item's ID
+$subitem->boardId;      // the subitems board
+
+Monday::items()->subitems($item->id); // Collection of Item
 ```
 
 `create()`, `update()`, `rename()` and `move()` return the updated `Item`. `update()` only changes the columns you pass. Pass `createLabelsIfMissing: true` to `create()` or `update()` to add status and dropdown labels that don't exist yet.
@@ -297,6 +354,26 @@ MONDAY_SIGNING_SECRET=your-signing-secret
 
 `$event->claims` then holds the signed token's claims, such as `accountId` and `userId`. Webhooks created with a personal API token aren't signed, so leave the secret empty for them, and put a long random string in the route's URL so it can't be guessed.
 
+### Users and teams
+
+```php
+$me = Monday::users()->me(); // the user the token belongs to
+
+$user = Monday::users()->findByEmail('jane@acme.test'); // or find($id)
+$user->name;      // "Jane Doe"
+$user->kind;      // admin, member, guest or viewer
+$user->status;    // ACTIVE, INACTIVE or PENDING
+$user->timezone;  // "Asia/Kolkata"
+$user->teamIds;
+
+Monday::users()->list(name: 'Jan', limit: 50, page: 1); // names that start with "Jan"
+
+$team = Monday::teams()->find($teamId); // or list()
+$team->userIds;
+```
+
+Use the IDs for people columns and mentions: `Columns::people([$user->id])` or `Monday::updates()->create($itemId, 'Please check', mentionUserIds: [$user->id])`.
+
 ### Any query
 
 Send any query or mutation. You get back its `data`:
@@ -387,7 +464,7 @@ $fake->assertSent(fn (string $query, array $variables) => str_contains($query, '
 $fake->assertSentCount(1);
 ```
 
-The board, item, update, file and webhook methods work with the fake too. Return what monday.com would return for the query:
+All the methods above work with the fake too. Return what monday.com would return for the query:
 
 ```php
 Monday::fake(['boards' => ['boards' => [['id' => '1', 'name' => 'Leads']]]]);
@@ -410,9 +487,9 @@ $fake->assertSent(fn (string $query, array $variables) => str_contains($query, '
 
 ## Coming next
 
-- Subitems
-- Creating and changing groups and columns
-- Users and teams
+- Creating and duplicating boards
+- Workspaces and folders
+- Signing in with monday.com (OAuth) for monday.com apps
 
 ## Contributing
 
