@@ -4,6 +4,8 @@ All notable changes to this package are listed here. It follows [Semantic Versio
 
 ## Unreleased
 
+## 0.2.0 - 2027-01-01
+
 ### Added
 
 - `php artisan monday:boards` lists the boards your token can see, with their IDs.
