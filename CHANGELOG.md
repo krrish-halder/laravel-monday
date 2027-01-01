@@ -14,3 +14,5 @@ All notable changes to this package are listed here. It follows [Semantic Versio
 - `Monday::boards()->list()` and `find()`, returning `Board` objects with their groups and columns.
 - `Monday::items()->find()`, and `forBoard()`, which reads every item on a board one page at a time.
 - `Item`, `Group`, `Column` and `ColumnValue` objects, with `$item->text()` and `$item->value()` for column values.
+- `Monday::items()->create()`, `update()`, `rename()`, `move()`, `archive()` and `delete()`.
+- `Columns` helpers that build the value format for status, dropdown, date, date and time, timeline, people, link, email, phone, long text, checkbox, numbers, rating, country and connect boards columns, and `Columns::clear()`.

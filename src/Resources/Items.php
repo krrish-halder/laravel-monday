@@ -5,6 +5,7 @@ namespace KrrishHalder\LaravelMonday\Resources;
 use Illuminate\Support\LazyCollection;
 use InvalidArgumentException;
 use KrrishHalder\LaravelMonday\Data\Item;
+use KrrishHalder\LaravelMonday\Exceptions\MondayException;
 use KrrishHalder\LaravelMonday\MondayClient;
 
 final class Items
@@ -15,6 +16,98 @@ final class Items
         column_values { id type text value }';
 
     public function __construct(private readonly MondayClient $client) {}
+
+    /**
+     * Create an item.
+     *
+     * @param  array<string, mixed>  $columnValues  Keyed by column ID. See KrrishHalder\LaravelMonday\Columns.
+     * @param  string|null  $groupId  The group to create it in. The board's top group by default.
+     * @param  bool  $createLabelsIfMissing  Add status and dropdown labels that don't exist yet.
+     */
+    public function create(
+        int|string $boardId,
+        string $name,
+        array $columnValues = [],
+        ?string $groupId = null,
+        bool $createLabelsIfMissing = false,
+    ): Item {
+        $variables = array_filter([
+            'board' => (string) $boardId,
+            'name' => $name,
+            'group' => $groupId,
+            'values' => $columnValues === [] ? null : $this->encode($columnValues),
+            'createLabels' => $createLabelsIfMissing ?: null,
+        ], fn ($value) => $value !== null);
+
+        return $this->mutation(
+            'create_item',
+            'mutation ($board: ID!, $name: String!, $group: String, $values: JSON, $createLabels: Boolean) {
+                create_item (board_id: $board, item_name: $name, group_id: $group, column_values: $values, create_labels_if_missing: $createLabels) { '.self::FIELDS.' }
+            }',
+            $variables,
+        );
+    }
+
+    /**
+     * Change some of an item's column values. Columns you leave out keep
+     * their values, and Columns::clear() empties one.
+     *
+     * @param  array<string, mixed>  $columnValues  Keyed by column ID. See KrrishHalder\LaravelMonday\Columns.
+     * @param  bool  $createLabelsIfMissing  Add status and dropdown labels that don't exist yet.
+     */
+    public function update(
+        int|string $boardId,
+        int|string $itemId,
+        array $columnValues,
+        bool $createLabelsIfMissing = false,
+    ): Item {
+        if ($columnValues === []) {
+            throw new InvalidArgumentException('Pass at least one column value to update.');
+        }
+
+        return $this->mutation(
+            'change_multiple_column_values',
+            'mutation ($board: ID!, $item: ID!, $values: JSON!, $createLabels: Boolean) {
+                change_multiple_column_values (board_id: $board, item_id: $item, column_values: $values, create_labels_if_missing: $createLabels) { '.self::FIELDS.' }
+            }',
+            array_filter([
+                'board' => (string) $boardId,
+                'item' => (string) $itemId,
+                'values' => $this->encode($columnValues),
+                'createLabels' => $createLabelsIfMissing ?: null,
+            ], fn ($value) => $value !== null),
+        );
+    }
+
+    public function rename(int|string $boardId, int|string $itemId, string $name): Item
+    {
+        return $this->update($boardId, $itemId, ['name' => $name]);
+    }
+
+    public function move(int|string $itemId, string $groupId): Item
+    {
+        return $this->mutation(
+            'move_item_to_group',
+            'mutation ($item: ID!, $group: String!) { move_item_to_group (item_id: $item, group_id: $group) { '.self::FIELDS.' } }',
+            ['item' => (string) $itemId, 'group' => $groupId],
+        );
+    }
+
+    public function archive(int|string $itemId): void
+    {
+        $this->client->query(
+            'mutation ($item: ID!) { archive_item (item_id: $item) { id } }',
+            ['item' => (string) $itemId],
+        );
+    }
+
+    public function delete(int|string $itemId): void
+    {
+        $this->client->query(
+            'mutation ($item: ID!) { delete_item (item_id: $item) { id } }',
+            ['item' => (string) $itemId],
+        );
+    }
 
     /**
      * The item with this ID, or null if there's no such item or you can't see it.
@@ -78,5 +171,36 @@ final class Items
                 }
             }
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $variables
+     */
+    private function mutation(string $name, string $mutation, array $variables): Item
+    {
+        $item = $this->client->query($mutation, $variables)[$name] ?? null;
+
+        if (! is_array($item)) {
+            throw new MondayException("monday.com returned no item for {$name}.");
+        }
+
+        return Item::fromArray($item);
+    }
+
+    /**
+     * monday.com takes column values as a JSON object in a string.
+     *
+     * @param  array<string, mixed>  $columnValues
+     */
+    private function encode(array $columnValues): string
+    {
+        if (array_is_list($columnValues)) {
+            throw new InvalidArgumentException('Key the column values by column ID, such as [\'status\' => Columns::status(\'Done\')].');
+        }
+
+        // monday.com expects numbers as strings.
+        $columnValues = array_map(fn ($value) => is_int($value) || is_float($value) ? (string) $value : $value, $columnValues);
+
+        return json_encode($columnValues, JSON_THROW_ON_ERROR);
     }
 }
