@@ -4,6 +4,10 @@ All notable changes to this package are listed here. It follows [Semantic Versio
 
 ## Unreleased
 
+## 0.1.0 - 2027-01-01
+
+The first release.
+
 ### Added
 
 - `Monday::query()` sends GraphQL queries and mutations to monday.com with the token and a pinned `API-Version`, and returns their data.
