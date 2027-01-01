@@ -2,10 +2,11 @@
 
 [![Latest version](https://img.shields.io/packagist/v/krrish-halder/laravel-monday.svg)](https://packagist.org/packages/krrish-halder/laravel-monday)
 [![Tests](https://github.com/krrish-halder/laravel-monday/actions/workflows/tests.yml/badge.svg)](https://github.com/krrish-halder/laravel-monday/actions/workflows/tests.yml)
+[![Code quality](https://github.com/krrish-halder/laravel-monday/actions/workflows/code-quality.yml/badge.svg)](https://github.com/krrish-halder/laravel-monday/actions/workflows/code-quality.yml)
 [![Total downloads](https://img.shields.io/packagist/dt/krrish-halder/laravel-monday.svg)](https://packagist.org/packages/krrish-halder/laravel-monday)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A Laravel package for the [monday.com API](https://developer.monday.com/api-reference/docs). It sends your GraphQL queries with the right headers, turns monday.com's errors into exceptions, retries rate-limited requests, and gives you a fake for your tests.
+A Laravel package for the [monday.com API](https://developer.monday.com/api-reference/docs). Read and change boards, groups, columns, items and subitems, search items by their column values, post updates, upload files, look up users and teams, and receive webhooks. It sends your GraphQL queries with the right headers, turns monday.com's errors into exceptions, retries rate-limited requests, and gives you a fake for your tests.
 
 > This package isn't made or endorsed by monday.com.
 
