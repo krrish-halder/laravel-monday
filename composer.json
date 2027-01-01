@@ -1,0 +1,56 @@
+{
+    "name": "krrish-halder/laravel-monday",
+    "description": "A Laravel package for the monday.com API: boards, items, column values, updates, files and signed webhooks, with typed responses and fakes for testing.",
+    "keywords": [
+        "laravel",
+        "monday",
+        "monday.com",
+        "graphql",
+        "api-client"
+    ],
+    "homepage": "https://github.com/krrish-halder/laravel-monday",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Krrish Halder",
+            "homepage": "https://github.com/krrish-halder"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpunit/phpunit": "^11.5|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "KrrishHalder\\LaravelMonday\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "KrrishHalder\\LaravelMonday\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "KrrishHalder\\LaravelMonday\\MondayServiceProvider"
+            ],
+            "aliases": {
+                "Monday": "KrrishHalder\\LaravelMonday\\Facades\\Monday"
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

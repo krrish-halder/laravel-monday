@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to this package are listed here. It follows [Semantic Versioning](https://semver.org).
+
+## Unreleased
+
+### Added
+
+- `Monday::query()` sends GraphQL queries and mutations to monday.com with the token and a pinned `API-Version`, and returns their data.
+- `MondayException`, thrown for monday.com errors and failed requests, with the error code, every error, and any partial data.
+- Retries for rate-limited requests, after the wait in `Retry-After`.
+- `withToken()` and `withApiVersion()` for a single call.
+- `Monday::fake()` and its assertions for testing apps.

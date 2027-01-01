@@ -1,0 +1,143 @@
+<?php
+
+namespace KrrishHalder\LaravelMonday;
+
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+use KrrishHalder\LaravelMonday\Exceptions\MondayException;
+use Throwable;
+
+class MondayClient
+{
+    public function __construct(
+        protected ?string $token,
+        protected string $apiVersion,
+        protected string $url = 'https://api.monday.com/v2',
+        protected int $timeout = 30,
+        protected int $retryTimes = 3,
+        protected int $maxRetryWait = 60,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $config  The monday config.
+     */
+    public static function fromConfig(array $config): static
+    {
+        return new static(
+            token: $config['token'] ?? null,
+            apiVersion: (string) $config['api_version'],
+            url: (string) $config['url'],
+            timeout: (int) $config['timeout'],
+            retryTimes: (int) ($config['retry']['times'] ?? 3),
+            maxRetryWait: (int) ($config['retry']['max_wait'] ?? 60),
+        );
+    }
+
+    /**
+     * A copy of the client that sends another token, such as an OAuth token
+     * for another monday.com account.
+     */
+    public function withToken(string $token): static
+    {
+        $client = clone $this;
+        $client->token = $token;
+
+        return $client;
+    }
+
+    /**
+     * A copy of the client pinned to another API version, such as a release
+     * candidate you want to try.
+     */
+    public function withApiVersion(string $apiVersion): static
+    {
+        $client = clone $this;
+        $client->apiVersion = $apiVersion;
+
+        return $client;
+    }
+
+    /**
+     * Run a GraphQL query or mutation and return its data.
+     *
+     * @param  array<string, mixed>  $variables
+     * @return array<string, mixed>
+     *
+     * @throws MondayException When monday.com returns errors or the request fails.
+     */
+    public function query(string $query, array $variables = []): array
+    {
+        $response = $this->send($query, $variables);
+
+        // monday.com answers most errors with HTTP 200 and an errors array.
+        if ($response->failed() || ! is_array($response->json()) || filled($response->json('errors'))) {
+            throw MondayException::fromResponse($response);
+        }
+
+        return $response->json('data') ?? [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $variables
+     */
+    protected function send(string $query, array $variables): Response
+    {
+        if (blank($this->token)) {
+            throw MondayException::missingToken();
+        }
+
+        return Http::withHeaders([
+            'Authorization' => $this->token,
+            'API-Version' => $this->apiVersion,
+        ])
+            ->acceptJson()
+            ->asJson()
+            ->timeout($this->timeout)
+            ->retry(
+                $this->retryTimes + 1,
+                fn (int $attempt, Throwable $e) => $this->retryAfter($e) * 1000,
+                fn (Throwable $e) => $this->shouldRetry($e),
+                throw: false,
+            )
+            ->post($this->url, $variables === []
+                ? ['query' => $query]
+                : ['query' => $query, 'variables' => $variables]);
+    }
+
+    /**
+     * Only rate-limited requests are retried. A mutation that timed out may
+     * still have run, so retrying it could create the same item twice.
+     */
+    protected function shouldRetry(Throwable $e): bool
+    {
+        if (! $e instanceof RequestException || $e->response->status() !== 429) {
+            return false;
+        }
+
+        // The daily limit only resets at midnight UTC.
+        if ($e->response->json('errors.0.extensions.code') === 'DAILY_LIMIT_EXCEEDED') {
+            return false;
+        }
+
+        return $this->retryAfter($e) <= $this->maxRetryWait;
+    }
+
+    /**
+     * How many seconds monday.com asks us to wait before retrying.
+     */
+    protected function retryAfter(Throwable $e): int
+    {
+        if (! $e instanceof RequestException) {
+            return 0;
+        }
+
+        $seconds = $e->response->header('Retry-After');
+
+        if (! is_numeric($seconds)) {
+            $seconds = $e->response->json('errors.0.extensions.retry_in_seconds');
+        }
+
+        return is_numeric($seconds) ? (int) ceil((float) $seconds) : 1;
+    }
+}

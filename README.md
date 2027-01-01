@@ -1,0 +1,149 @@
+# Laravel monday.com
+
+[![Tests](https://github.com/krrish-halder/laravel-monday/actions/workflows/tests.yml/badge.svg)](https://github.com/krrish-halder/laravel-monday/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+A Laravel package for the [monday.com API](https://developer.monday.com/api-reference/docs). It sends your GraphQL queries with the right headers, turns monday.com's errors into exceptions, retries rate-limited requests, and gives you a fake for your tests.
+
+> This package isn't made or endorsed by monday.com.
+
+## Requirements
+
+- PHP 8.2 or newer
+- Laravel 12 or 13
+
+## Installation
+
+```sh
+composer require krrish-halder/laravel-monday
+```
+
+Add your API token to `.env`. You'll find it in monday.com under your profile picture > **Developers** > **API token**:
+
+```dotenv
+MONDAY_API_TOKEN=your-token
+```
+
+To change the other settings, publish the config file:
+
+```sh
+php artisan vendor:publish --tag=monday-config
+```
+
+## Usage
+
+Send any query or mutation. You get back its `data`:
+
+```php
+use KrrishHalder\LaravelMonday\Facades\Monday;
+
+$data = Monday::query('query { me { id name } }');
+
+$data['me']['name']; // "Jane Doe"
+```
+
+Pass variables as the second argument:
+
+```php
+$data = Monday::query(
+    'mutation ($board: ID!, $name: String!) { create_item (board_id: $board, item_name: $name) { id } }',
+    ['board' => 1234567890, 'name' => 'New lead'],
+);
+
+$itemId = $data['create_item']['id'];
+```
+
+You can also inject the client instead of using the facade:
+
+```php
+use KrrishHalder\LaravelMonday\MondayClient;
+
+public function __construct(private MondayClient $monday) {}
+```
+
+To send another token for one call, for example an OAuth token of another account:
+
+```php
+Monday::withToken($account->monday_token)->query('query { boards { id name } }');
+```
+
+### Errors
+
+monday.com answers most errors with HTTP 200 and an `errors` list. Any error, and any failed request, throws a `MondayException`:
+
+```php
+use KrrishHalder\LaravelMonday\Exceptions\MondayException;
+
+try {
+    Monday::query($mutation, $variables);
+} catch (MondayException $e) {
+    $e->getMessage();  // "Incorrect column value formatting"
+    $e->errorCode();   // "ColumnValueException"
+    $e->errors;        // every error monday.com returned
+    $e->data();        // any data returned next to the errors
+    $e->getCode();     // the HTTP status, such as 429
+}
+```
+
+### Rate limits
+
+When monday.com rate-limits a request (HTTP 429), the client waits as long as the `Retry-After` header says and tries again, up to 3 times. Waits longer than 60 seconds and the daily call limit aren't retried, so the exception reaches you. Set `MONDAY_RETRY_TIMES` and `MONDAY_RETRY_MAX_WAIT` to change this.
+
+Only rate-limited requests are retried. A mutation that timed out may still have run on monday.com, so retrying it could create the same item twice.
+
+### API version
+
+Every request is pinned to one [API version](https://developer.monday.com/api-reference/docs/api-versioning), `2026-10` by default. monday.com releases a new version every quarter, and new versions can contain breaking changes. To move to a newer one, set it in `.env`:
+
+```dotenv
+MONDAY_API_VERSION=2027-01
+```
+
+Or for one call: `Monday::withApiVersion('2027-01')->query(...)`.
+
+## Testing your app
+
+`Monday::fake()` stops all requests to monday.com. Give it the data to return, keyed by text the query contains:
+
+```php
+use KrrishHalder\LaravelMonday\Facades\Monday;
+
+$fake = Monday::fake([
+    'boards' => ['boards' => [['id' => '1', 'name' => 'Leads']]],
+    'create_item' => ['create_item' => ['id' => '99']],
+]);
+
+// ... run the code you're testing ...
+
+$fake->assertSent(fn (string $query, array $variables) => str_contains($query, 'create_item')
+    && $variables['name'] === 'New lead');
+$fake->assertSentCount(1);
+```
+
+A query that matches nothing returns `[]`. You can also pass a closure that gets the query and variables, and return a `MondayException` to test your error handling:
+
+```php
+Monday::fake(['create_item' => new MondayException('Item name too long')]);
+```
+
+The other assertions are `assertNotSent()` and `assertNothingSent()`.
+
+## Coming next
+
+- Boards, groups and columns
+- Items, with helpers for column values
+- Updates and file uploads
+- Webhooks, with signature checks and Laravel events
+- An artisan command that lists your board and column IDs
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Security
+
+If you find a security problem, please report it privately through [GitHub's security advisories](https://github.com/krrish-halder/laravel-monday/security/advisories/new) instead of opening an issue.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
