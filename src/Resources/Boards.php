@@ -8,7 +8,7 @@ use KrrishHalder\LaravelMonday\MondayClient;
 
 final class Boards
 {
-    public const FIELDS = 'id name description state board_kind workspace_id items_count url';
+    public const FIELDS = 'id name description state board_kind type workspace_id items_count url';
 
     public const GROUP_FIELDS = 'id title color position archived';
 

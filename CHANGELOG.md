@@ -4,6 +4,13 @@ All notable changes to this package are listed here. It follows [Semantic Versio
 
 ## Unreleased
 
+### Added
+
+- `php artisan monday:boards` lists the boards your token can see, with their IDs.
+- `php artisan monday:board {id}` shows a board's groups and columns, and the labels of its status and dropdown columns, with their IDs.
+- `Column::labels()` returns a status or dropdown column's labels, keyed by label ID, without deactivated labels.
+- `Board::$type`: `board`, `sub_items_board`, `document` or `custom_object`.
+
 ## 0.1.0 - 2027-01-01
 
 The first release.

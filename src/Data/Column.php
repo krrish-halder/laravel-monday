@@ -32,4 +32,21 @@ final readonly class Column
             archived: (bool) ($data['archived'] ?? false),
         );
     }
+
+    /**
+     * The labels you can pick on a status or dropdown column, keyed by label
+     * ID, in the order monday.com shows them. Pass a status label's ID to
+     * Columns::status(). Deactivated labels are left out, because monday.com
+     * rejects them. Other column types have no labels.
+     *
+     * @return array<int, string>
+     */
+    public function labels(): array
+    {
+        return collect($this->settings['labels'] ?? [])
+            ->filter(fn ($label) => is_array($label) && isset($label['id'], $label['label']) && empty($label['is_deactivated']))
+            ->sortBy(fn (array $label) => $label['index'] ?? 0)
+            ->mapWithKeys(fn (array $label) => [(int) $label['id'] => (string) $label['label']])
+            ->all();
+    }
 }
