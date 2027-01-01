@@ -40,7 +40,15 @@ Don't commit these changes to `composer.json`.
 
 ### Trying your changes against monday.com
 
-A free [developer account](https://developer.monday.com/api-reference/docs/developer-sandbox) gives you a sandbox and an API token. Add your clone to a Laravel app as a path repository:
+A free [developer account](https://developer.monday.com/api-reference/docs/developer-sandbox) gives you a sandbox and an API token.
+
+The tests in `tests/Live` run against monday.com when `MONDAY_LIVE_API_TOKEN` is set, and are skipped otherwise. They create a private board and move it to the trash afterwards, so only use a developer account:
+
+```sh
+MONDAY_LIVE_API_TOKEN=your-token vendor/bin/phpunit --group live
+```
+
+You can also add your clone to a Laravel app as a path repository:
 
 ```sh
 composer config repositories.laravel-monday '{"type": "path", "url": "../laravel-monday"}'

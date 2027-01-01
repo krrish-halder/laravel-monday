@@ -32,6 +32,47 @@ php artisan vendor:publish --tag=monday-config
 
 ## Usage
 
+### Boards
+
+```php
+use KrrishHalder\LaravelMonday\Facades\Monday;
+
+// One page of boards (25 by default), without their groups and columns.
+$boards = Monday::boards()->list();
+$boards = Monday::boards()->list(limit: 50, page: 2, state: 'all', workspaceIds: [123]);
+
+// One board, with its groups and columns. Null if it doesn't exist.
+$board = Monday::boards()->find(1234567890);
+
+$board->name;                  // "Leads"
+$board->groups;                // Collection of Group (id, title, color, position, archived)
+$board->columns;               // Collection of Column (id, title, type, description, settings, archived)
+$board->column('Stage')->id;   // find a column by ID or title
+$board->group('New leads')->id;
+```
+
+### Items
+
+```php
+// One item. Null if it doesn't exist.
+$item = Monday::items()->find(9876543210);
+
+$item->name;              // "Acme Inc."
+$item->group->title;      // "New leads"
+$item->text('status');    // "Working on it", as monday.com shows it
+$item->value('status');   // ColumnValue with id, type, text and the decoded raw value
+$item->createdAt;         // CarbonImmutable
+
+// Every item on a board.
+foreach (Monday::items()->forBoard(1234567890) as $item) {
+    // ...
+}
+```
+
+`forBoard()` returns a lazy collection: it fetches 100 items at a time (up to 500 with `perPage:`), and only fetches the next page when your loop gets there. Like Laravel's `cursor()`, each loop over it fetches the items again, so call `->all()` if you need them more than once.
+
+### Any query
+
 Send any query or mutation. You get back its `data`:
 
 ```php
@@ -120,6 +161,14 @@ $fake->assertSent(fn (string $query, array $variables) => str_contains($query, '
 $fake->assertSentCount(1);
 ```
 
+The board and item methods work with the fake too. Return what monday.com would return for the query:
+
+```php
+Monday::fake(['boards' => ['boards' => [['id' => '1', 'name' => 'Leads']]]]);
+
+Monday::boards()->find(1)->name; // "Leads"
+```
+
 A query that matches nothing returns `[]`. You can also pass a closure that gets the query and variables, and return a `MondayException` to test your error handling:
 
 ```php
@@ -130,8 +179,7 @@ The other assertions are `assertNotSent()` and `assertNothingSent()`.
 
 ## Coming next
 
-- Boards, groups and columns
-- Items, with helpers for column values
+- Creating, updating, archiving and deleting items, with helpers for column values
 - Updates and file uploads
 - Webhooks, with signature checks and Laravel events
 - An artisan command that lists your board and column IDs
