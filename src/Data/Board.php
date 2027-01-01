@@ -23,6 +23,8 @@ final readonly class Board
         public ?string $url,
         public Collection $groups,
         public Collection $columns,
+        /** board, sub_items_board, document or custom_object. */
+        public ?string $type = null,
     ) {}
 
     /**
@@ -41,6 +43,7 @@ final readonly class Board
             url: $data['url'] ?? null,
             groups: collect($data['groups'] ?? [])->map(fn (array $group) => Group::fromArray($group))->values(),
             columns: collect($data['columns'] ?? [])->map(fn (array $column) => Column::fromArray($column))->values(),
+            type: $data['type'] ?? null,
         );
     }
 

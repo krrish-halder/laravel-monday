@@ -16,7 +16,8 @@ use DateTimeInterface;
 final class Columns
 {
     /**
-     * A status by its label, such as "Done", or by its index.
+     * A status by its label, such as "Done", or by its label ID, which
+     * `php artisan monday:board` and Column::labels() show.
      *
      * @return array{label: string}|array{index: int}
      */

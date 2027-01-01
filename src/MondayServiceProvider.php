@@ -3,6 +3,8 @@
 namespace KrrishHalder\LaravelMonday;
 
 use Illuminate\Support\ServiceProvider;
+use KrrishHalder\LaravelMonday\Commands\BoardCommand;
+use KrrishHalder\LaravelMonday\Commands\BoardsCommand;
 
 class MondayServiceProvider extends ServiceProvider
 {
@@ -19,6 +21,8 @@ class MondayServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../config/monday.php' => config_path('monday.php'),
             ], 'monday-config');
+
+            $this->commands([BoardsCommand::class, BoardCommand::class]);
         }
     }
 }

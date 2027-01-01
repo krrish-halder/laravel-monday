@@ -34,6 +34,55 @@ php artisan vendor:publish --tag=monday-config
 
 ## Usage
 
+### Finding IDs
+
+Most calls need the IDs of boards, groups, columns or labels. To list your boards:
+
+```sh
+php artisan monday:boards
+```
+
+The list shows 50 boards at a time, newest first. Add `--page=2` to see the next 50. It includes subitem boards and docs, because monday.com treats them as boards too.
+
+To see a board's groups and columns, and the labels of its status and dropdown columns:
+
+```sh
+php artisan monday:board 1234567890
+```
+
+```
+Leads (1234567890)
+https://acme.monday.com/boards/1234567890
+
+Groups
++-----------+-----------+
+| ID        | Title     |
++-----------+-----------+
+| topics    | New leads |
+| group_won | Won       |
++-----------+-----------+
+
+Columns
++--------+-------+--------+
+| ID     | Title | Type   |
++--------+-------+--------+
+| name   | Name  | name   |
+| status | Stage | status |
+| date4  | Date  | date   |
++--------+-------+--------+
+
+Labels of Stage (status)
++----+---------------+
+| ID | Label         |
++----+---------------+
+| 0  | Working on it |
+| 1  | Qualified     |
+| 2  | Won           |
++----+---------------+
+```
+
+Deactivated labels aren't listed, because monday.com rejects them.
+
 ### Boards
 
 ```php
@@ -47,10 +96,14 @@ $boards = Monday::boards()->list(limit: 50, page: 2, state: 'all', workspaceIds:
 $board = Monday::boards()->find(1234567890);
 
 $board->name;                  // "Leads"
+$board->type;                  // "board", "sub_items_board", "document" or "custom_object"
 $board->groups;                // Collection of Group (id, title, color, position, archived)
 $board->columns;               // Collection of Column (id, title, type, description, settings, archived)
 $board->column('Stage')->id;   // find a column by ID or title
 $board->group('New leads')->id;
+
+// A status or dropdown column's labels, keyed by label ID.
+$board->column('Stage')->labels(); // [0 => 'Working on it', 1 => 'Qualified', 2 => 'Won']
 ```
 
 ### Items
@@ -106,7 +159,7 @@ Archived and deleted items go to monday.com's trash, so `find()` still returns t
 
 | Column type | Helper | Example |
 |---|---|---|
-| Status | `Columns::status($label)` | `Columns::status('Done')`, or an index: `Columns::status(1)` |
+| Status | `Columns::status($label)` | `Columns::status('Done')`, or a label ID: `Columns::status(1)` |
 | Dropdown | `Columns::dropdown($labels)` | `Columns::dropdown(['Hot', 'Enterprise'])` |
 | Date | `Columns::date($date)` | `Columns::date('2027-01-15')` keeps the day as given |
 | Date with time | `Columns::dateTime($dateTime)` | `Columns::dateTime(now())` converts to UTC, which monday.com stores |
@@ -236,7 +289,6 @@ The other assertions are `assertNotSent()` and `assertNothingSent()`.
 
 - Updates and file uploads
 - Webhooks, with signature checks and Laravel events
-- An artisan command that lists your board and column IDs
 
 ## Contributing
 
