@@ -71,6 +71,59 @@ foreach (Monday::items()->forBoard(1234567890) as $item) {
 
 `forBoard()` returns a lazy collection: it fetches 100 items at a time (up to 500 with `perPage:`), and only fetches the next page when your loop gets there. Like Laravel's `cursor()`, each loop over it fetches the items again, so call `->all()` if you need them more than once.
 
+### Creating and updating items
+
+Pass column values keyed by column ID. The `Columns` helpers build the JSON format each column type expects:
+
+```php
+use KrrishHalder\LaravelMonday\Columns;
+
+$item = Monday::items()->create($boardId, 'Acme Inc.', [
+    'status' => Columns::status('Qualified'),
+    'date4' => Columns::date(now()),
+    'person' => Columns::people([$userId]),
+    'email' => Columns::email('ceo@acme.test'),
+    'text' => 'Plain text goes in as it is',
+    'numbers' => 42,
+], groupId: 'new_leads');
+
+Monday::items()->update($boardId, $item->id, [
+    'status' => Columns::status('Won'),
+    'text' => Columns::clear(),
+]);
+
+Monday::items()->rename($boardId, $item->id, 'Acme Corporation');
+Monday::items()->move($item->id, 'won_deals');
+Monday::items()->archive($item->id);
+Monday::items()->delete($item->id);
+```
+
+`create()`, `update()`, `rename()` and `move()` return the updated `Item`. `update()` only changes the columns you pass. Pass `createLabelsIfMissing: true` to `create()` or `update()` to add status and dropdown labels that don't exist yet.
+
+Archived and deleted items go to monday.com's trash, so `find()` still returns them, with `state` set to `archived` or `deleted`.
+
+| Column type | Helper | Example |
+|---|---|---|
+| Status | `Columns::status($label)` | `Columns::status('Done')`, or an index: `Columns::status(1)` |
+| Dropdown | `Columns::dropdown($labels)` | `Columns::dropdown(['Hot', 'Enterprise'])` |
+| Date | `Columns::date($date)` | `Columns::date('2027-01-15')` keeps the day as given |
+| Date with time | `Columns::dateTime($dateTime)` | `Columns::dateTime(now())` converts to UTC, which monday.com stores |
+| Timeline | `Columns::timeline($from, $to)` | `Columns::timeline('2027-01-01', '2027-01-31')` |
+| People | `Columns::people($personIds, $teamIds)` | `Columns::people([123], [456])` |
+| Link | `Columns::link($url, $text)` | `Columns::link('https://laravel.com', 'Laravel')` |
+| Email | `Columns::email($email, $text)` | `Columns::email('ceo@acme.test')` |
+| Phone | `Columns::phone($phone, $countryCode)` | `Columns::phone('+12025550169', 'US')` |
+| Long text | `Columns::longText($text)` | `Columns::longText("Line one\nLine two")` |
+| Checkbox | `Columns::checkbox($checked)` | `Columns::checkbox(true)` |
+| Numbers | a number, or `Columns::number()` | `42.5` |
+| Text | a string | `'Plain text'` |
+| Rating | `Columns::rating($rating)` | `Columns::rating(4)` |
+| Country | `Columns::country($code, $name)` | `Columns::country('IN', 'India')` |
+| Connect boards | `Columns::connect($itemIds)` | `Columns::connect([111, 222])` |
+| Any column | `Columns::clear()` | empties it |
+
+For other column types, pass the array from [monday.com's column types reference](https://developer.monday.com/api-reference/reference/column-types-reference).
+
 ### Any query
 
 Send any query or mutation. You get back its `data`:
@@ -179,7 +232,6 @@ The other assertions are `assertNotSent()` and `assertNothingSent()`.
 
 ## Coming next
 
-- Creating, updating, archiving and deleting items, with helpers for column values
 - Updates and file uploads
 - Webhooks, with signature checks and Laravel events
 - An artisan command that lists your board and column IDs
