@@ -1,6 +1,6 @@
 {
     "name": "krrish-halder/laravel-monday",
-    "description": "A Laravel package for the monday.com API: boards, items, column values, updates, files and signed webhooks, with typed responses and fakes for testing.",
+    "description": "A Laravel package for the monday.com API: boards, items, search, subitems, updates, files, users, teams and signed webhooks, with typed responses and fakes for testing.",
     "keywords": [
         "laravel",
         "monday",
