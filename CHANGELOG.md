@@ -11,3 +11,6 @@ All notable changes to this package are listed here. It follows [Semantic Versio
 - Retries for rate-limited requests, after the wait in `Retry-After`.
 - `withToken()` and `withApiVersion()` for a single call.
 - `Monday::fake()` and its assertions for testing apps.
+- `Monday::boards()->list()` and `find()`, returning `Board` objects with their groups and columns.
+- `Monday::items()->find()`, and `forBoard()`, which reads every item on a board one page at a time.
+- `Item`, `Group`, `Column` and `ColumnValue` objects, with `$item->text()` and `$item->value()` for column values.

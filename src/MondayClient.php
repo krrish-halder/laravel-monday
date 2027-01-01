@@ -6,6 +6,8 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use KrrishHalder\LaravelMonday\Exceptions\MondayException;
+use KrrishHalder\LaravelMonday\Resources\Boards;
+use KrrishHalder\LaravelMonday\Resources\Items;
 use Throwable;
 
 class MondayClient
@@ -56,6 +58,16 @@ class MondayClient
         $client->apiVersion = $apiVersion;
 
         return $client;
+    }
+
+    public function boards(): Boards
+    {
+        return new Boards($this);
+    }
+
+    public function items(): Items
+    {
+        return new Items($this);
     }
 
     /**
