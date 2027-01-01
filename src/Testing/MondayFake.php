@@ -52,6 +52,15 @@ class MondayFake extends MondayClient
     }
 
     /**
+     * Uploads are answered and recorded like queries, with the file name as
+     * the file variable.
+     */
+    public function upload(string $query, array $variables, mixed $file, string $name): array
+    {
+        return $this->query($query, [...$variables, 'file' => $name]);
+    }
+
+    /**
      * @param  (Closure(string, array<string, mixed>): bool)|null  $callback  Gets the query and variables.
      */
     public function assertSent(?Closure $callback = null): void

@@ -211,6 +211,92 @@ Monday::updates()->create($itemId, e($request->input('comment')));
 
 Like `forBoard()`, `forItem()` is lazy: it fetches 100 updates at a time (1 to 100 with `perPage:`). Replies come with their update; `find()` can't find a reply by its own ID.
 
+### Files
+
+```php
+// Upload a file to a file column. The column keeps the files it already has.
+$asset = Monday::files()->addToColumn($itemId, 'files', storage_path('app/contract.pdf'));
+
+// A file from a request keeps the name it was uploaded with.
+Monday::files()->addToColumn($itemId, 'files', $request->file('contract'));
+
+// A stream, such as a file on S3, needs a name.
+Monday::files()->addToColumn($itemId, 'files', Storage::disk('s3')->readStream('contracts/42.pdf'), name: 'contract.pdf');
+
+// Attach a file to an update or a reply.
+Monday::files()->addToUpdate($update->id, storage_path('app/photo.jpg'));
+
+$asset->name;       // "contract.pdf"
+$asset->url;        // opens the file for people signed in to monday.com
+$asset->publicUrl;  // downloads the file without signing in, for one hour
+
+// Every file on an item: in its file columns, its files gallery and its updates.
+Monday::files()->forItem($itemId);
+Monday::files()->forItem($itemId, ['files']); // only the files in these columns
+
+Monday::files()->find($assetId);
+$update->files; // the files on an update
+
+// Remove every file from a column.
+Monday::items()->update($boardId, $itemId, ['files' => Columns::clear()]);
+```
+
+Files are streamed, so big files aren't loaded into memory. monday.com takes files up to 500 MB. Uploads get 120 seconds by default; set `MONDAY_UPLOAD_TIMEOUT` to change it.
+
+### Webhooks
+
+monday.com can call your app when something happens on a board. Add the route to `routes/web.php`:
+
+```php
+Route::mondayWebhooks('monday/webhooks');
+```
+
+The route answers monday.com's URL check, skips Laravel's CSRF check (monday.com can't send a token), and dispatches a `WebhookReceived` event for each webhook. Then subscribe a board to an event:
+
+```php
+use KrrishHalder\LaravelMonday\Enums\WebhookEvent;
+
+$webhook = Monday::webhooks()->create($boardId, route('monday.webhooks'), WebhookEvent::CreateItem);
+
+// Some events take a config, such as the column to watch.
+Monday::webhooks()->create($boardId, route('monday.webhooks'), WebhookEvent::ChangeSpecificColumnValue, ['columnId' => 'status']);
+
+Monday::webhooks()->forBoard($boardId); // Collection of Webhook
+Monday::webhooks()->delete($webhook->id);
+```
+
+The URL must be public: monday.com sends it a challenge straight away, and `create()` throws if nothing answers.
+
+Listen for the event in your app:
+
+```php
+use KrrishHalder\LaravelMonday\Events\WebhookReceived;
+
+Event::listen(function (WebhookReceived $event) {
+    $event->type;             // "create_pulse"
+    $event->boardId;          // "1234567890"
+    $event->itemId;           // "9876543210"
+    $event->userId;           // who made the change
+    $event->triggeredAt;      // CarbonImmutable
+    $event->get('columnId');  // any other field monday.com sent
+    $event->get('value');
+});
+```
+
+`type` is monday.com's name for what happened, and it isn't always the name of the event you subscribed to: `create_item` sends `create_pulse`, and column changes send `update_column_value`.
+
+monday.com sends a webhook again once a minute for 30 minutes until your app answers with a 2xx status. So do slow work in a queued listener, and skip events you've already handled: every retry has the same `$event->triggerUuid`.
+
+#### Signed webhooks
+
+monday.com signs webhooks that were created with a monday.com app's OAuth token. Set the app's Signing Secret to reject requests that aren't signed with it:
+
+```dotenv
+MONDAY_SIGNING_SECRET=your-signing-secret
+```
+
+`$event->claims` then holds the signed token's claims, such as `accountId` and `userId`. Webhooks created with a personal API token aren't signed, so leave the secret empty for them, and put a long random string in the route's URL so it can't be guessed.
+
 ### Any query
 
 Send any query or mutation. You get back its `data`:
@@ -301,7 +387,7 @@ $fake->assertSent(fn (string $query, array $variables) => str_contains($query, '
 $fake->assertSentCount(1);
 ```
 
-The board, item and update methods work with the fake too. Return what monday.com would return for the query:
+The board, item, update, file and webhook methods work with the fake too. Return what monday.com would return for the query:
 
 ```php
 Monday::fake(['boards' => ['boards' => [['id' => '1', 'name' => 'Leads']]]]);
@@ -315,12 +401,18 @@ A query that matches nothing returns `[]`. You can also pass a closure that gets
 Monday::fake(['create_item' => new MondayException('Item name too long')]);
 ```
 
-The other assertions are `assertNotSent()` and `assertNothingSent()`.
+The other assertions are `assertNotSent()` and `assertNothingSent()`. The fake records an upload like a query, with the file's name as the `file` variable:
+
+```php
+$fake->assertSent(fn (string $query, array $variables) => str_contains($query, 'add_file_to_column')
+    && $variables['file'] === 'contract.pdf');
+```
 
 ## Coming next
 
-- File uploads
-- Webhooks, with signature checks and Laravel events
+- Subitems
+- Creating and changing groups and columns
+- Users and teams
 
 ## Contributing
 

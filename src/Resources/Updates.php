@@ -10,7 +10,7 @@ use KrrishHalder\LaravelMonday\MondayClient;
 
 final class Updates
 {
-    public const REPLY_FIELDS = 'id body text_body creator_id creator { id name } created_at updated_at';
+    public const REPLY_FIELDS = 'id body text_body creator_id creator { id name } created_at updated_at assets { '.Files::FIELDS.' }';
 
     public const FIELDS = 'item_id '.self::REPLY_FIELDS.' replies { '.self::REPLY_FIELDS.' }';
 
