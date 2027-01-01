@@ -179,6 +179,38 @@ Archived and deleted items go to monday.com's trash, so `find()` still returns t
 
 For other column types, pass the array from [monday.com's column types reference](https://developer.monday.com/api-reference/reference/column-types-reference).
 
+### Updates
+
+Updates are the comments on an item:
+
+```php
+// Post an update. People and teams you mention get a notification.
+$update = Monday::updates()->create($itemId, 'The contract is signed.', mentionUserIds: [$userId]);
+
+Monday::updates()->reply($update->id, 'Great news!');
+Monday::updates()->edit($update->id, 'The contract is signed and sent.');
+Monday::updates()->delete($update->id); // deletes its replies too
+
+// Every update on an item, newest first, with their replies.
+foreach (Monday::updates()->forItem($itemId) as $update) {
+    $update->text;         // "The contract is signed and sent."
+    $update->body;         // the same as HTML
+    $update->creatorName;  // "Jane Doe"
+    $update->replies;      // Collection of Update
+}
+
+// One update with its replies. Null if it doesn't exist.
+$update = Monday::updates()->find($updateId);
+```
+
+The body is HTML. monday.com removes unsafe tags such as `<script>`, but other tags still render, so wrap text from your users in `e()` to show it as they typed it:
+
+```php
+Monday::updates()->create($itemId, e($request->input('comment')));
+```
+
+Like `forBoard()`, `forItem()` is lazy: it fetches 100 updates at a time (1 to 100 with `perPage:`). Replies come with their update; `find()` can't find a reply by its own ID.
+
 ### Any query
 
 Send any query or mutation. You get back its `data`:
@@ -269,7 +301,7 @@ $fake->assertSent(fn (string $query, array $variables) => str_contains($query, '
 $fake->assertSentCount(1);
 ```
 
-The board and item methods work with the fake too. Return what monday.com would return for the query:
+The board, item and update methods work with the fake too. Return what monday.com would return for the query:
 
 ```php
 Monday::fake(['boards' => ['boards' => [['id' => '1', 'name' => 'Leads']]]]);
@@ -287,7 +319,7 @@ The other assertions are `assertNotSent()` and `assertNothingSent()`.
 
 ## Coming next
 
-- Updates and file uploads
+- File uploads
 - Webhooks, with signature checks and Laravel events
 
 ## Contributing

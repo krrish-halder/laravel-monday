@@ -11,6 +11,7 @@ use KrrishHalder\LaravelMonday\Testing\MondayFake;
  * @method static array<string, mixed> query(string $query, array<string, mixed> $variables = [])
  * @method static \KrrishHalder\LaravelMonday\Resources\Boards boards()
  * @method static \KrrishHalder\LaravelMonday\Resources\Items items()
+ * @method static \KrrishHalder\LaravelMonday\Resources\Updates updates()
  * @method static \KrrishHalder\LaravelMonday\MondayClient withToken(string $token)
  * @method static \KrrishHalder\LaravelMonday\MondayClient withApiVersion(string $apiVersion)
  *

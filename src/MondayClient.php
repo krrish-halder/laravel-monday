@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Http;
 use KrrishHalder\LaravelMonday\Exceptions\MondayException;
 use KrrishHalder\LaravelMonday\Resources\Boards;
 use KrrishHalder\LaravelMonday\Resources\Items;
+use KrrishHalder\LaravelMonday\Resources\Updates;
 use Throwable;
 
 class MondayClient
@@ -68,6 +69,11 @@ class MondayClient
     public function items(): Items
     {
         return new Items($this);
+    }
+
+    public function updates(): Updates
+    {
+        return new Updates($this);
     }
 
     /**
