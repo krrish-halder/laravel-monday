@@ -18,9 +18,9 @@ class BoardCommand extends Command
 
     public function handle(MondayClient $monday): int
     {
-        $id = (string) $this->argument('board');
+        $id = $this->argument('board');
 
-        if (! ctype_digit($id)) {
+        if (! is_string($id) || ! ctype_digit($id)) {
             $this->components->error('The board ID is the number in the board\'s URL, such as 1234567890.');
 
             return self::FAILURE;

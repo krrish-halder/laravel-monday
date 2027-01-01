@@ -4,6 +4,7 @@ namespace KrrishHalder\LaravelMonday\Data;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use KrrishHalder\LaravelMonday\Support\Arr;
 
 final readonly class Item
 {
@@ -34,7 +35,7 @@ final readonly class Item
             state: $data['state'] ?? null,
             boardId: isset($data['board']['id']) ? (string) $data['board']['id'] : null,
             group: isset($data['group']) ? Group::fromArray($data['group']) : null,
-            columnValues: collect($data['column_values'] ?? [])
+            columnValues: collect(Arr::rows($data['column_values'] ?? null))
                 ->map(fn (array $value) => ColumnValue::fromArray($value))
                 ->keyBy(fn (ColumnValue $value) => $value->id),
             url: $data['url'] ?? null,

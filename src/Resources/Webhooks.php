@@ -7,6 +7,7 @@ use KrrishHalder\LaravelMonday\Data\Webhook;
 use KrrishHalder\LaravelMonday\Enums\WebhookEvent;
 use KrrishHalder\LaravelMonday\Exceptions\MondayException;
 use KrrishHalder\LaravelMonday\MondayClient;
+use KrrishHalder\LaravelMonday\Support\Arr;
 
 final class Webhooks
 {
@@ -54,7 +55,7 @@ final class Webhooks
             ['board' => (string) $boardId],
         );
 
-        return collect($data['webhooks'] ?? [])->map(fn (array $webhook) => Webhook::fromArray($webhook))->values();
+        return collect(Arr::rows($data['webhooks'] ?? null))->map(fn (array $webhook) => Webhook::fromArray($webhook))->values();
     }
 
     public function delete(int|string $webhookId): void

@@ -190,7 +190,7 @@ final class Items
     /**
      * monday.com takes column values as a JSON object in a string.
      *
-     * @param  array<string, mixed>  $columnValues
+     * @param  array<mixed>  $columnValues  Checked to be keyed by column ID.
      */
     private function encode(array $columnValues): string
     {

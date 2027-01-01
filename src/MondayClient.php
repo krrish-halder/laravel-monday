@@ -29,9 +29,9 @@ class MondayClient
     /**
      * @param  array<string, mixed>  $config  The monday config.
      */
-    public static function fromConfig(array $config): static
+    public static function fromConfig(array $config): self
     {
-        return new static(
+        return new self(
             token: $config['token'] ?? null,
             apiVersion: (string) $config['api_version'],
             url: (string) $config['url'],

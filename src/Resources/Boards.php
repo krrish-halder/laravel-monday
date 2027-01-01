@@ -5,6 +5,7 @@ namespace KrrishHalder\LaravelMonday\Resources;
 use Illuminate\Support\Collection;
 use KrrishHalder\LaravelMonday\Data\Board;
 use KrrishHalder\LaravelMonday\MondayClient;
+use KrrishHalder\LaravelMonday\Support\Arr;
 
 final class Boards
 {
@@ -46,7 +47,7 @@ final class Boards
             $variables,
         );
 
-        return collect($data['boards'] ?? [])->map(fn (array $board) => Board::fromArray($board))->values();
+        return collect(Arr::rows($data['boards'] ?? null))->map(fn (array $board) => Board::fromArray($board))->values();
     }
 
     /**

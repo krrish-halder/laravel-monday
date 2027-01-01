@@ -3,6 +3,7 @@
 namespace KrrishHalder\LaravelMonday\Data;
 
 use Illuminate\Support\Collection;
+use KrrishHalder\LaravelMonday\Support\Arr;
 
 final readonly class Board
 {
@@ -41,8 +42,8 @@ final readonly class Board
             workspaceId: isset($data['workspace_id']) ? (string) $data['workspace_id'] : null,
             itemsCount: isset($data['items_count']) ? (int) $data['items_count'] : null,
             url: $data['url'] ?? null,
-            groups: collect($data['groups'] ?? [])->map(fn (array $group) => Group::fromArray($group))->values(),
-            columns: collect($data['columns'] ?? [])->map(fn (array $column) => Column::fromArray($column))->values(),
+            groups: collect(Arr::rows($data['groups'] ?? null))->map(fn (array $group) => Group::fromArray($group))->values(),
+            columns: collect(Arr::rows($data['columns'] ?? null))->map(fn (array $column) => Column::fromArray($column))->values(),
             type: $data['type'] ?? null,
         );
     }

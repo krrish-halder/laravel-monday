@@ -42,7 +42,7 @@ class MondayFake extends MondayClient
 
         $data = $this->responses instanceof Closure
             ? ($this->responses)($query, $variables)
-            : $this->matchingResponse($query, $variables);
+            : $this->matchingResponse($this->responses, $query, $variables);
 
         if ($data instanceof Throwable) {
             throw $data;
@@ -111,11 +111,12 @@ class MondayFake extends MondayClient
     }
 
     /**
+     * @param  array<string, mixed>  $responses
      * @param  array<string, mixed>  $variables
      */
-    protected function matchingResponse(string $query, array $variables): mixed
+    protected function matchingResponse(array $responses, string $query, array $variables): mixed
     {
-        foreach ($this->responses as $text => $data) {
+        foreach ($responses as $text => $data) {
             if (str_contains($query, (string) $text)) {
                 return $data instanceof Closure ? $data($query, $variables) : $data;
             }

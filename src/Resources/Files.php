@@ -7,6 +7,7 @@ use InvalidArgumentException;
 use KrrishHalder\LaravelMonday\Data\Asset;
 use KrrishHalder\LaravelMonday\Exceptions\MondayException;
 use KrrishHalder\LaravelMonday\MondayClient;
+use KrrishHalder\LaravelMonday\Support\Arr;
 use SplFileInfo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -58,7 +59,7 @@ final class Files
      * The files on an item: in its file columns, its files gallery and its
      * updates. Pass column IDs to get only the files in those columns.
      *
-     * @param  list<string>  $columnIds
+     * @param  array<string>  $columnIds
      * @return Collection<int, Asset>
      */
     public function forItem(int|string $itemId, array $columnIds = []): Collection
@@ -73,7 +74,7 @@ final class Files
                 ['ids' => [(string) $itemId], 'columns' => array_values($columnIds)],
             );
 
-        return collect($data['items'][0]['assets'] ?? [])->map(fn (array $asset) => Asset::fromArray($asset))->values();
+        return collect(Arr::rows($data['items'][0]['assets'] ?? null))->map(fn (array $asset) => Asset::fromArray($asset))->values();
     }
 
     /**
