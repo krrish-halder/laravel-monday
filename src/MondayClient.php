@@ -8,9 +8,13 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use KrrishHalder\LaravelMonday\Exceptions\MondayException;
 use KrrishHalder\LaravelMonday\Resources\Boards;
+use KrrishHalder\LaravelMonday\Resources\Columns;
 use KrrishHalder\LaravelMonday\Resources\Files;
+use KrrishHalder\LaravelMonday\Resources\Groups;
 use KrrishHalder\LaravelMonday\Resources\Items;
+use KrrishHalder\LaravelMonday\Resources\Teams;
 use KrrishHalder\LaravelMonday\Resources\Updates;
+use KrrishHalder\LaravelMonday\Resources\Users;
 use KrrishHalder\LaravelMonday\Resources\Webhooks;
 use Throwable;
 
@@ -29,9 +33,9 @@ class MondayClient
     /**
      * @param  array<string, mixed>  $config  The monday config.
      */
-    public static function fromConfig(array $config): static
+    public static function fromConfig(array $config): self
     {
-        return new static(
+        return new self(
             token: $config['token'] ?? null,
             apiVersion: (string) $config['api_version'],
             url: (string) $config['url'],
@@ -89,6 +93,26 @@ class MondayClient
     public function webhooks(): Webhooks
     {
         return new Webhooks($this);
+    }
+
+    public function users(): Users
+    {
+        return new Users($this);
+    }
+
+    public function teams(): Teams
+    {
+        return new Teams($this);
+    }
+
+    public function groups(): Groups
+    {
+        return new Groups($this);
+    }
+
+    public function columns(): Columns
+    {
+        return new Columns($this);
     }
 
     /**

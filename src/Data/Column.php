@@ -2,6 +2,8 @@
 
 namespace KrrishHalder\LaravelMonday\Data;
 
+use KrrishHalder\LaravelMonday\Support\Arr;
+
 final readonly class Column
 {
     /**
@@ -43,8 +45,8 @@ final readonly class Column
      */
     public function labels(): array
     {
-        return collect($this->settings['labels'] ?? [])
-            ->filter(fn ($label) => is_array($label) && isset($label['id'], $label['label']) && empty($label['is_deactivated']))
+        return collect(Arr::rows($this->settings['labels'] ?? null))
+            ->filter(fn (array $label) => isset($label['id'], $label['label']) && empty($label['is_deactivated']))
             ->sortBy(fn (array $label) => $label['index'] ?? 0)
             ->mapWithKeys(fn (array $label) => [(int) $label['id'] => (string) $label['label']])
             ->all();

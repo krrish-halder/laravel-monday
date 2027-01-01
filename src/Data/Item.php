@@ -4,6 +4,7 @@ namespace KrrishHalder\LaravelMonday\Data;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use KrrishHalder\LaravelMonday\Support\Arr;
 
 final readonly class Item
 {
@@ -21,6 +22,8 @@ final readonly class Item
         public ?string $url = null,
         public ?CarbonImmutable $createdAt = null,
         public ?CarbonImmutable $updatedAt = null,
+        /** For subitems, the item they're under. */
+        public ?string $parentItemId = null,
     ) {}
 
     /**
@@ -34,12 +37,13 @@ final readonly class Item
             state: $data['state'] ?? null,
             boardId: isset($data['board']['id']) ? (string) $data['board']['id'] : null,
             group: isset($data['group']) ? Group::fromArray($data['group']) : null,
-            columnValues: collect($data['column_values'] ?? [])
+            columnValues: collect(Arr::rows($data['column_values'] ?? null))
                 ->map(fn (array $value) => ColumnValue::fromArray($value))
                 ->keyBy(fn (ColumnValue $value) => $value->id),
             url: $data['url'] ?? null,
             createdAt: isset($data['created_at']) ? CarbonImmutable::parse($data['created_at']) : null,
             updatedAt: isset($data['updated_at']) ? CarbonImmutable::parse($data['updated_at']) : null,
+            parentItemId: isset($data['parent_item']['id']) ? (string) $data['parent_item']['id'] : null,
         );
     }
 

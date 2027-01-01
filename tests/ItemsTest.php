@@ -35,6 +35,35 @@ class ItemsTest extends TestCase
         $this->assertNull(Monday::items()->find(404));
     }
 
+    public function test_subitems_returns_an_items_subitems(): void
+    {
+        Http::fake(['api.monday.com/*' => Http::response(['data' => ['items' => [['subitems' => [
+            [...self::item('20', 'Call the CEO'), 'board' => ['id' => '2'], 'parent_item' => ['id' => '10']],
+            [...self::item('21', 'Send the contract'), 'board' => ['id' => '2'], 'parent_item' => ['id' => '10']],
+        ]]]]])]);
+
+        $subitems = Monday::items()->subitems(10);
+
+        $this->assertSame(['Call the CEO', 'Send the contract'], $subitems->pluck('name')->all());
+        $this->assertSame(['10', '2'], [$subitems[0]->parentItemId, $subitems[0]->boardId]);
+        Http::assertSent(fn (Request $request) => $request['variables'] === ['ids' => ['10']]
+            && str_contains($request['query'], 'subitems {'));
+    }
+
+    public function test_an_item_without_a_parent_has_no_parent_item_id(): void
+    {
+        Http::fake(['api.monday.com/*' => Http::response(['data' => ['items' => [[...self::item('10', 'Acme'), 'parent_item' => null]]]])]);
+
+        $this->assertNull(Monday::items()->find(10)->parentItemId);
+    }
+
+    public function test_subitems_is_empty_for_an_item_that_does_not_exist(): void
+    {
+        Http::fake(['api.monday.com/*' => Http::response(['data' => ['items' => []]])]);
+
+        $this->assertTrue(Monday::items()->subitems(404)->isEmpty());
+    }
+
     public function test_for_board_fetches_every_page(): void
     {
         Http::fakeSequence('api.monday.com/*')

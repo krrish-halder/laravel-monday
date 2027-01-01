@@ -4,6 +4,20 @@ All notable changes to this package are listed here. It follows [Semantic Versio
 
 ## Unreleased
 
+### Added
+
+- `Monday::items()->search($boardId)` finds items by their column values, with `where()`, `whereIn()`, `whereNotIn()`, `whereEmpty()`, `whereNotEmpty()`, `orderBy()`, `matchAny()`, `get()` and `first()`. It converts label names, dates, people and number ranges into the format monday.com expects, and throws for labels and columns that don't exist.
+- `Monday::items()->forBoard()` takes monday.com's `query_params`.
+- `Monday::items()->createSubitem()` and `subitems()`, and `Item::$parentItemId`.
+- `Monday::users()`: `me()`, `list()`, `find()` and `findByEmail()`. `Monday::teams()`: `list()` and `find()`.
+- `Monday::groups()`: `create()`, `rename()`, `duplicate()`, `archive()` and `delete()`.
+- `Monday::columns()`: `create()`, `rename()`, `changeDescription()` and `delete()`, with a `ColumnType` enum.
+
+### Changed
+
+- `MondayClient::fromConfig()` returns a `MondayClient`. It used `new static`, which failed for subclasses with another constructor, such as the fake.
+- Lists from monday.com skip entries that aren't objects, instead of failing.
+
 ## 0.2.0 - 2027-01-01
 
 ### Added

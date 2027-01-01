@@ -2,16 +2,19 @@
 
 namespace KrrishHalder\LaravelMonday\Resources;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\LazyCollection;
 use InvalidArgumentException;
 use KrrishHalder\LaravelMonday\Data\Item;
 use KrrishHalder\LaravelMonday\Exceptions\MondayException;
 use KrrishHalder\LaravelMonday\MondayClient;
+use KrrishHalder\LaravelMonday\Support\Arr;
 
 final class Items
 {
     public const FIELDS = 'id name state url created_at updated_at
         board { id }
+        parent_item { id }
         group { '.Boards::GROUP_FIELDS.' }
         column_values { id type text value }';
 
@@ -79,6 +82,59 @@ final class Items
         );
     }
 
+    /**
+     * Create a subitem under an item. Its column values are keyed by the
+     * columns of the subitems board, which monday.com creates with the first
+     * subitem: $subitem->boardId.
+     *
+     * @param  array<string, mixed>  $columnValues  Keyed by column ID. See KrrishHalder\LaravelMonday\Columns.
+     * @param  bool  $createLabelsIfMissing  Add status and dropdown labels that don't exist yet.
+     */
+    public function createSubitem(
+        int|string $parentItemId,
+        string $name,
+        array $columnValues = [],
+        bool $createLabelsIfMissing = false,
+    ): Item {
+        return $this->mutation(
+            'create_subitem',
+            'mutation ($parent: ID!, $name: String!, $values: JSON, $createLabels: Boolean) {
+                create_subitem (parent_item_id: $parent, item_name: $name, column_values: $values, create_labels_if_missing: $createLabels) { '.self::FIELDS.' }
+            }',
+            array_filter([
+                'parent' => (string) $parentItemId,
+                'name' => $name,
+                'values' => $columnValues === [] ? null : $this->encode($columnValues),
+                'createLabels' => $createLabelsIfMissing ?: null,
+            ], fn ($value) => $value !== null),
+        );
+    }
+
+    /**
+     * An item's subitems. Empty if the item has none or doesn't exist.
+     *
+     * @return Collection<int, Item>
+     */
+    public function subitems(int|string $itemId): Collection
+    {
+        $data = $this->client->query(
+            'query ($ids: [ID!]) { items (ids: $ids) { subitems { '.self::FIELDS.' } } }',
+            ['ids' => [(string) $itemId]],
+        );
+
+        return collect(Arr::rows($data['items'][0]['subitems'] ?? null))->map(fn (array $item) => Item::fromArray($item))->values();
+    }
+
+    /**
+     * Find a board's items by their column values:
+     *
+     *     Monday::items()->search($boardId)->where('Stage', 'Done')->where('Amount', '>', 100)->get()
+     */
+    public function search(int|string $boardId): ItemSearch
+    {
+        return new ItemSearch($this, new Boards($this->client), $boardId);
+    }
+
     public function rename(int|string $boardId, int|string $itemId, string $name): Item
     {
         return $this->update($boardId, $itemId, ['name' => $name]);
@@ -129,20 +185,24 @@ final class Items
      * loop through them, so a big board doesn't load into memory at once.
      *
      * @param  int  $perPage  1 to 500 items per request.
+     * @param  array<string, mixed>  $queryParams  monday.com's query_params, to filter and sort. search() builds them for you.
      * @return LazyCollection<int, Item>
      */
-    public function forBoard(int|string $boardId, int $perPage = 100): LazyCollection
+    public function forBoard(int|string $boardId, int $perPage = 100, array $queryParams = []): LazyCollection
     {
         if ($perPage < 1 || $perPage > 500) {
             throw new InvalidArgumentException("monday.com returns 1 to 500 items per page, not {$perPage}.");
         }
 
-        return LazyCollection::make(function () use ($boardId, $perPage) {
+        return LazyCollection::make(function () use ($boardId, $perPage, $queryParams) {
+            // The cursor remembers the filters, so only the first page needs them.
             $data = $this->client->query(
-                'query ($ids: [ID!], $limit: Int!) {
-                    boards (ids: $ids) { items_page (limit: $limit) { cursor items { '.self::FIELDS.' } } }
+                'query ($ids: [ID!], $limit: Int!, $query: ItemsQuery) {
+                    boards (ids: $ids) { items_page (limit: $limit, query_params: $query) { cursor items { '.self::FIELDS.' } } }
                 }',
-                ['ids' => [(string) $boardId], 'limit' => $perPage],
+                $queryParams === []
+                    ? ['ids' => [(string) $boardId], 'limit' => $perPage]
+                    : ['ids' => [(string) $boardId], 'limit' => $perPage, 'query' => $queryParams],
             );
 
             $page = $data['boards'][0]['items_page'] ?? null;
@@ -190,7 +250,7 @@ final class Items
     /**
      * monday.com takes column values as a JSON object in a string.
      *
-     * @param  array<string, mixed>  $columnValues
+     * @param  array<mixed>  $columnValues  Checked to be keyed by column ID.
      */
     private function encode(array $columnValues): string
     {

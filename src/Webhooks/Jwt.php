@@ -41,7 +41,7 @@ final class Jwt
             return null;
         }
 
-        if (isset($claims['exp']) && is_numeric($claims['exp']) && $claims['exp'] + $leeway < time()) {
+        if (isset($claims['exp']) && is_numeric($claims['exp']) && time() > $claims['exp'] + $leeway) {
             return null;
         }
 

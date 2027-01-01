@@ -30,7 +30,7 @@ GitHub Actions runs the tests on PHP 8.2 to 8.4 with Laravel 12 and 13 (Laravel 
 | 13 | 11 |
 
 ```sh
-composer require "illuminate/http:12.*" "illuminate/support:12.*" --no-update
+composer require "illuminate/console:12.*" "illuminate/http:12.*" "illuminate/routing:12.*" "illuminate/support:12.*" --no-update
 composer require --dev "orchestra/testbench:10.*" --no-update
 composer update
 composer test
@@ -62,6 +62,6 @@ Keep your token in the app's `.env`, never in the package.
 - Branch from `main`, and keep each pull request to one change.
 - Add tests for what you change. Fake the HTTP calls with `Http::fake()`, so the tests never call monday.com.
 - Make sure `composer test` passes. The tests run on every pull request.
+- Run `composer format` to format the code with [Pint](https://laravel.com/docs/pint), and `composer analyse` to check it with [Larastan](https://github.com/larastan/larastan). GitHub Actions runs both, and fails if Pint would change a file or Larastan finds an error.
 - Update the README and the "Unreleased" section of `CHANGELOG.md` when you change what the package does.
-- Follow the style of the code around your change.
 - Describe what you changed and why, and link the issue if there is one (for example `Closes #12`).

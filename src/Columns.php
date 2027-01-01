@@ -29,7 +29,7 @@ final class Columns
     /**
      * Dropdown options by their labels.
      *
-     * @param  list<string>  $labels
+     * @param  array<string>  $labels
      * @return array{labels: list<string>}
      */
     public static function dropdown(array $labels): array
@@ -71,8 +71,8 @@ final class Columns
     /**
      * People and teams, by their IDs.
      *
-     * @param  list<int|string>  $personIds
-     * @param  list<int|string>  $teamIds
+     * @param  array<int|string>  $personIds
+     * @param  array<int|string>  $teamIds
      * @return array{personsAndTeams: list<array{id: int, kind: string}>}
      */
     public static function people(array $personIds, array $teamIds = []): array
@@ -159,7 +159,7 @@ final class Columns
     /**
      * Items on the boards a connect boards column links to.
      *
-     * @param  list<int|string>  $itemIds
+     * @param  array<int|string>  $itemIds
      * @return array{item_ids: list<int>}
      */
     public static function connect(array $itemIds): array

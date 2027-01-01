@@ -21,8 +21,8 @@ final class Updates
      * tags such as <script>, but other tags still render, so escape text from
      * your users with e() to show it as they typed it.
      *
-     * @param  list<int|string>  $mentionUserIds  People to mention and notify.
-     * @param  list<int|string>  $mentionTeamIds  Teams to mention and notify.
+     * @param  array<int|string>  $mentionUserIds  People to mention and notify.
+     * @param  array<int|string>  $mentionTeamIds  Teams to mention and notify.
      */
     public function create(int|string $itemId, string $body, array $mentionUserIds = [], array $mentionTeamIds = []): Update
     {
@@ -42,8 +42,8 @@ final class Updates
     /**
      * Reply to an update. The body is HTML, as in create().
      *
-     * @param  list<int|string>  $mentionUserIds  People to mention and notify.
-     * @param  list<int|string>  $mentionTeamIds  Teams to mention and notify.
+     * @param  array<int|string>  $mentionUserIds  People to mention and notify.
+     * @param  array<int|string>  $mentionTeamIds  Teams to mention and notify.
      */
     public function reply(int|string $updateId, string $body, array $mentionUserIds = [], array $mentionTeamIds = []): Update
     {
@@ -157,8 +157,8 @@ final class Updates
     }
 
     /**
-     * @param  list<int|string>  $userIds
-     * @param  list<int|string>  $teamIds
+     * @param  array<int|string>  $userIds
+     * @param  array<int|string>  $teamIds
      * @return list<array{id: string, type: string}>|null
      */
     private function mentions(array $userIds, array $teamIds): ?array
